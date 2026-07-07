@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>smp — Minecraft Survival Multiplayer</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --primary-dark: #2980b9;
+            --accent: #1abc9c;
+            --bg: #1a1a2e;
+            --bg-secondary: #16213e;
+            --card: #0f3460;
+            --text: #eaeaea;
+            --text-muted: #a0aec0;
+            --border: #2c3e50;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        /* Background pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(ellipse at 20% 0%, rgba(52, 152, 219, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(26, 188, 156, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 1.5rem; }
+
+        /* Header */
+        header {
+            padding: 2rem 0;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: rgba(26, 26, 46, 0.9);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .header-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--primary);
+            text-decoration: none;
+            letter-spacing: -0.5px;
+            text-shadow: 0 0 30px rgba(52, 152, 219, 0.4);
+        }
+
+        nav ul { display: flex; gap: 2rem; list-style: none; }
+        nav a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+            position: relative;
+        }
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: var(--primary);
+            transition: width 0.2s;
+        }
+        nav a:hover { color: var(--primary); }
+        nav a:hover::after { width: 100%; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(52, 152, 219, 0.3);
+        }
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-outline:hover { background: var(--primary); color: white; }
+
+        /* Hero */
+        .hero {
+            padding: 6rem 0;
+            text-align: center;
+        }
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 4.5rem);
+            font-weight: 900;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto 2.5rem;
+        }
+        .hero-stats {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            flex-wrap: wrap;
+            margin-top: 3rem;
+        }
+        .stat {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--primary);
+        }
+        .stat-label { color: var(--text-muted); font-size: 0.9rem; }
+
+        /* Server Info Card */
+        .server-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin: 2rem 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+        .server-info h3 { color: var(--primary); margin-bottom: 0.5rem; }
+        .server-info .ip { font-family: monospace; font-size: 1.25rem; color: var(--accent); }
+        .server-info .version { color: var(--text-muted); }
+
+        /* Features Grid */
+        .section { padding: 5rem 0; }
+        .section-title {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+        .section-title h2 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+        }
+        .section-title p { color: var(--text-muted); }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+        }
+        .feature-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            transition: all 0.3s;
+        }
+        .feature-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+        .feature-card h3 { margin-bottom: 0.5rem; }
+        .feature-card p { color: var(--text-muted); }
+
+        /* Rules */
+        .rules { background: var(--bg-secondary); }
+        .rules-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+        .rule-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+        .rule-number {
+            width: 36px;
+            height: 36px;
+            background: var(--primary);
+            color: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* Staff */
+        .staff-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+        .staff-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .staff-card:hover { border-color: var(--primary); }
+        .staff-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            margin: 0 auto 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+        .staff-role { color: var(--primary); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Footer */
+        footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            padding: 3rem 0 1.5rem;
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr repeat(3, 1fr);
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+        .footer-brand p { color: var(--text-muted); margin-top: 1rem; max-width: 300px; }
+        .footer-links h4 { color: var(--primary); margin-bottom: 1rem; }
+        .footer-links ul { list-style: none; }
+        .footer-links li { margin-bottom: 0.5rem; }
+        .footer-links a { color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+        .footer-links a:hover { color: var(--primary); }
+        .footer-bottom {
+            text-align: center;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .footer-grid { grid-template-columns: 1fr; }
+            nav ul { display: none; }
+        }
+
+        /* Animations */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate { animation: fadeUp 0.6s ease-out forwards; }
+        .delay-1 { animation-delay: 0.1s; opacity: 0; }
+        .delay-2 { animation-delay: 0.2s; opacity: 0; }
+        .delay-3 { animation-delay: 0.3s; opacity: 0; }
+        .delay-4 { animation-delay: 0.4s; opacity: 0; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="container header-inner">
+        <a href="#" class="logo">smp</a>
+        <nav>
+            <ul>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#rules">Rules</a></li>
+                <li><a href="#staff">Staff</a></li>
+                <li><a href="#discord">Discord</a></li>
+            </ul>
+        </nav>
+        <a href="#discord" class="btn btn-primary">Join Discord</a>
+    </div>
+</header>
+
+<main>
+    <section class="hero">
+        <div class="container">
+            <h1 class="animate">Survival Multiplayer<br>Redefined</h1>
+            <p class="animate delay-1">A semi-vanilla SMP experience with quality-of-life improvements, active community, and zero pay-to-win mechanics.</p>
+            <div class="hero-stats animate delay-2">
+                <div class="stat">
+                    <div class="stat-value" id="players-online">0</div>
+                    <div class="stat-label">Players Online</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="total-players">0</div>
+                    <div class="stat-label">Total Members</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="uptime">99.9%</div>
+                    <div class="stat-label">Uptime</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="container" style="padding: 0 0 3rem;">
+        <div class="server-card animate delay-3">
+            <div class="server-info">
+                <h3>Server Address</h3>
+                <div class="ip">play.smp.example.com</div>
+                <div class="version">Java 1.20.4 — Bedrock 1.20.80 (port 19132)</div>
+            </div>
+            <div class="server-info">
+                <h3>Discord</h3>
+                <div class="ip">discord.gg/smp</div>
+                <div class="version">Voice chat, announcements, support</div>
+            </div>
+            <div class="server-info">
+                <h3>Website</h3>
+                <div class="ip">smp.example.com</div>
+                <div class="version">Stats, leaderboards, shop</div>
+            </div>
+            <div class="server-info">
+                <h3>Version</h3>
+                <div class="ip">v2.4.1</div>
+                <div class="version">Last updated: Dec 2024</div>
+            </div>
+        </div>
+    </section>
+
+    <section id="features" class="section">
+        <div class="container">
+            <div class="section-title animate">
+                <h2>Why Play Here?</h2>
+                <p>Built for players who want authentic survival with modern conveniences</p>
+            </div>
+            <div class="features">
+                <article class="feature-card animate delay-1">
+                    <div class="feature-icon">⛏️</div>
+                    <h3>Semi-Vanilla Core</h3>
+                    <p>True survival gameplay with minimal plugins. No economy-breaking farms, no OP kits — just pure Minecraft.</p>
+                </article>
+                <article class="feature-card animate delay-2">
+                    <div class="feature-icon">🛡️</div>
+                    <h3>Land Claims</h3>
+                    <p>Protect your builds with an intuitive chunk-based claiming system. No griefing, no stealing, no drama.</p>
+                </article>
+                <article class="feature-card animate delay-3">
+                    <div class="feature-icon">📦</div>
+                    <h3>Player Shops</h3>
+                    <p>Create chest shops to trade with others. Build a marketplace, become a tycoon, or just sell excess dirt.</p>
+                </article>
+                <article class="feature-card animate delay-4">
+                    <div class="feature-icon">🏆</div>
+                    <h3>Leaderboards & Stats</h3>
+                    <p>Track kills, deaths, blocks mined, playtime, and wealth. Compete for monthly rewards and bragging rights.</p>
+                </article>
+                <article class="feature-card animate delay-1">
+                    <div class="feature-icon">🎯</div>
+                    <h3>Quality of Life</h3>
+                    <p>Sleep voting, tree gravity, vein miner, sit on slabs, crawl, and more — all toggleable per player.</p>
+                </article>
+                <article class="feature-card animate delay-2">
+                    <div class="feature-icon">🌍</div>
+                    <h3>Cross-Play Support</h3>
+                    <p>Java and Bedrock players on the same world. Play with friends regardless of platform.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section id="rules" class="section rules">
+        <div class="container">
+            <div class="section-title animate">
+                <h2>Server Rules</h2>
+                <p>Keep it fair, keep it fun</p>
+            </div>
+            <div class="rules-list">
+                <div class="rule-item animate delay-1">
+                    <span class="rule-number">1</span>
+                    <div>
+                        <strong>No Griefing or Stealing</strong>
+                        <p style="color: var(--text-muted); margin-top: 0.25rem;">Respect claims and containers. Unclaimed builds are not free game.</p>
+                    </div>
+                </div>
+                <div class="rule-item animate delay-2">
+                    <span class="rule-number">2</span>
+                    <div>
+                        <strong>No Cheating or Exploits</strong>
+                        <p style="color: var(--text-muted); margin-top: 0.25rem;">X-ray, fly hacks, auto-clickers, dupe glitches = permanent ban.</p>
+                    </div>
+                </div>
+                <div class="rule-item animate delay-3">
+                    <span class="rule-number">3</span>
+                    <div>
+                        <strong>Be Respectful</strong>
+                        <p style="color: var(--text-muted); margin-top: 0.25rem;">No hate speech, harassment, or toxicity. Keep chat friendly.</p>
+                    </div>
+                </div>
+                <div class="rule-item animate delay-4">
+                    <span class="rule-number">4</span>
+                    <div>
+                        <strong>No Lag Machines</strong>
+                        <p style="color: var(--text-muted); margin-top: 0.25rem;">Farms and contraptions must be TPS-friendly. Ask staff if unsure.</p>
+                    </div>
+                </div>
+                <div class="rule-item animate delay-1">
+                    <span class="rule-number">5</span>
+                    <div>
+                        <strong>English in Public Chat</strong>
+                        <p style="color: var(--text-muted); margin-top: 0.25rem;">Use DMs or Discord for other languages. Helps moderation.</p>
+                    </div>
+                </div>
+                <div class="rule-item animate delay-2">
+                    <span class="rule-number">6</span>
+                    <div>
+                        <strong>No Alt Abuse</strong>
+                        <p style="color: var(--text-muted); margin-top: 0.25rem;">One account per player. Alts for AFK farms or ban evasion = banned.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="staff" class="section">
+        <div class="container">
+            <div class="section-title animate">
+                <h2>Staff Team</h2>
+                <p>Dedicated volunteers keeping the server running smoothly</p>
+            </div>
+            <div class="staff-grid">
+                <article class="staff-card animate delay-1">
+                    <div class="staff-avatar">A</div>
+                    <h3>AdminAlex</h3>
+                    <div class="staff-role">Owner</div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Server founder, lead developer</p>
+                </article>
+                <article class="staff-card animate delay-2">
+                    <div class="staff-avatar">M</div>
+                    <h3>ModMaya</h3>
+                    <div class="staff-role">Head Admin</div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Operations, appeals, community</p>
+                </article>
+                <article class="staff-card animate delay-3">
+                    <div class="staff-avatar">T</div>
+                    <h3>TechToby</h3>
+                    <div class="staff-role">Developer</div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Plugins, performance, updates</p>
+                </article>
+                <article class="staff-card animate delay-4">
+                    <div class="staff-avatar">H</div>
+                    <h3>HelperHana</h3>
+                    <div class="staff-role">Moderator</div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Support, tickets, chat moderation</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section id="discord" class="section" style="background: var(--bg-secondary); text-align: center;">
+        <div class="container animate">
+            <h2 style="font-size: 2.5rem; margin-bottom: 1rem;">Join the Community</h2>
+            <p style="color: var(--text-muted); max-width: 600px; margin: 0 auto 2rem;">Get notified of events, report players, suggest features, and hang out with 2,000+ members.</p>
+            <a href="#" class="btn btn-primary" style="font-size: 1.1rem; padding: 1rem 2.5rem;">Join Discord →</a>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <div class="container">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a href="#" class="logo">smp</a>
+                <p>A semi-vanilla Minecraft survival experience built by players, for players. No pay-to-win, no nonsense.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Quick Links</h4>
+                <ul>
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#rules">Rules</a></li>
+                    <li><a href="#staff">Staff</a></li>
+                    <li><a href="#">Apply for Staff</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Connect</h4>
+                <ul>
+                    <li><a href="#">Discord</a></li>
+                    <li><a href="#">Twitter/X</a></li>
+                    <li><a href="#">YouTube</a></li>
+                    <li><a href="#">GitHub</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Legal</h4>
+                <ul>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms of Service</a></li>
+                    <li><a href="#">EULA Compliance</a></li>
+                    <li><a href="#">Cookie Policy</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 smp. Not affiliated with Mojang Studios or Microsoft.</p>
+        </div>
+    </div>
+</footer>
+
+<script>
+    // Simulate live player count
+    function updateStats() {
+        const base = 47;
+        const variance = Math.floor(Math.random() * 15) - 7;
+        const online = Math.max(12, base + variance);
+        document.getElementById('players-online').textContent = online;
+        document.getElementById('total-players').textContent = (1247 + Math.floor(Math.random() * 10)).toLocaleString();
+    }
+    updateStats();
+    setInterval(updateStats, 10000);
+
+    // Intersection Observer for animations
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.animationPlayState = 'running';
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.animate').forEach(el => {
+        el.style.animationPlayState = 'paused';
+        observer.observe(el);
+    });
+
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+            e.preventDefault();
+            document.querySelector(this.getAttribute('href')).scrollIntoView({ behavior: 'smooth' });
+        });
+    });
+</script>
+
+</body>
+</html>
